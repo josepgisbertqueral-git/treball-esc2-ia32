@@ -1,0 +1,14 @@
+# Fitxers del sistema (macOS / Windows / Editors)
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Carpetes de compilació CMake i binaris generats
+**/build/
+activitat-simple-engine/SimpleEngine/cmake/
+**/.cache/
+
+# Objectes i executables compilats d'IA-32 (conservem draw_logic_c_gen.s al repo!)
+ia32_draw/*.o
+ia32_draw/benchmark
