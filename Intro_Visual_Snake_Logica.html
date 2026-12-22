@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snake — Visualització en Viu (Vector i Lògica C)</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #05070c;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    /* Barra superior minimalista */
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      letter-spacing: 0.02em;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    button {
+      cursor: pointer;
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #1e293b;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: #1e293b;
+      color: #fff;
+      border-color: #334155;
+    }
+    button.primary {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #03150a;
+      font-weight: 800;
+    }
+    button.primary:hover { background: #22c55e; }
+
+    /* Escenari central: Tauler + Vector */
+    .stage {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 26px;
+      align-items: start;
+    }
+    .board-wrap {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+    }
+    canvas {
+      display: block;
+      border-radius: 8px;
+    }
+
+    /* Columna dreta: Vector en viu */
+    .vec-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .vec-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .vec-title {
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .vec-title strong { color: #f8fafc; }
+    .len-badge {
+      font-size: 14px;
+      font-weight: 800;
+      color: #4ade80;
+    }
+    .vec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 7px;
+    }
+    .seg-card {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .seg-card.head {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.12);
+    }
+    .seg-card.new-seg {
+      border-color: #4ade80;
+      background: rgba(74, 222, 128, 0.25);
+      transform: scale(1.05);
+    }
+    .seg-card.scanning {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+      transform: scale(1.04);
+    }
+    .seg-card.crash {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.3);
+      transform: scale(1.07);
+    }
+    .seg-idx { color: #64748b; font-weight: 700; }
+    .seg-xy { color: #f1f5f9; font-weight: 600; }
+
+    /* Barra única inferior de codi C actiu */
+    .code-bar {
+      padding: 13px 18px;
+      border-radius: 10px;
+      background: #090d16;
+      border: 1px solid #1e293b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .code-expr { color: #e2e8f0; font-weight: 600; }
+    .code-tag {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 820px) {
+      .stage { grid-template-columns: 1fr; justify-items: center; }
+      .vec-panel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- Controls mínims -->
+    <div class="hud-top">
+      <div class="phase-pill">
+        <span class="dot" id="phase-dot"></span>
+        <span id="phase-text">Moviment: snake[i] = snake[i - 1]</span>
+      </div>
+      <div class="controls">
+        <button onclick="togglePlay()" id="btn-play" class="primary">⏸ Pausa (Espai)</button>
+        <button onclick="stepOnce()">⏭ Pas</button>
+        <button onclick="forceAppleAhead()"> Forçar Menjar</button>
+        <button onclick="growInstant()">+ Serp Llarga</button>
+        <button onclick="resetSim()">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <!-- Tauler negre + Vector en temps real -->
+    <div class="stage">
+      <div class="board-wrap">
+        <canvas id="board" width="400" height="400"></canvas>
+      </div>
+
+      <div class="vec-panel">
+        <div class="vec-header">
+          <span class="vec-title">Vector a RAM: <strong>snake[]</strong> (8 B/seg)</span>
+          <span class="len-badge" id="len-readout">len = 5</span>
+        </div>
+        <div class="vec-grid" id="vec-grid"></div>
+      </div>
+    </div>
+
+    <!-- Línia única amb l'expressió C que està passant ara mateix -->
+    <div class="code-bar" id="code-bar">
+      <span class="code-expr" id="code-expr">snake[0].x += dirX * 25;   snake[0].y += dirY * 25;</span>
+      <span class="code-tag" id="code-tag" style="background:#1e293b; color:#94a3b8;">TILE = 25 px</span>
+    </div>
+
+  </div>
+
+  <script>
+    const GRID = 10;
+    const TILE = 25;
+    const CELL_PX = 40;
+
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+
+    // HiDPI crisp canvas
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = GRID * CELL_PX * dpr;
+    canvas.height = GRID * CELL_PX * dpr;
+    canvas.style.width = (GRID * CELL_PX) + 'px';
+    canvas.style.height = (GRID * CELL_PX) + 'px';
+    ctx.scale(dpr, dpr);
+
+    // Estat de la simulació
+    // Modes: 'MOVE' | 'EAT_GROW' | 'SCAN_STEP' | 'SCAN_CRASH' | 'SCAN_OK'
+    let snake = [];
+    let apple = { x: 7, y: 4 };
+    let mode = 'MOVE';
+    let playing = true;
+
+    // Variables de la cerca de nova poma (while + for)
+    let cand = null;
+    let scanIdx = 0;
+    let crashLeft = 0;
+    let justGrew = false;
+
+    function initSnake(length) {
+      snake = [];
+      let cx = 4, cy = 4;
+      for (let i = 0; i < length; i++) {
+        snake.push({ x: cx, y: cy });
+        if (cx > 1 && cy === 4) cx--;
+        else if (cy < 8 && cx === 1) cy++;
+        else cx++;
+      }
+      apple = { x: 7, y: 4 };
+      mode = 'MOVE';
+      cand = null;
+      justGrew = false;
+    }
+
+    function occupies(gx, gy, ignoreLast) {
+      const lim = ignoreLast ? snake.length - 1 : snake.length;
+      for (let i = 0; i < lim; i++) {
+        if (snake[i].x === gx && snake[i].y === gy) return i;
+      }
+      return -1;
+    }
+
+    // BFS senzill perquè la serp vagi sola cap a la poma sense xocar amb ella mateixa
+    function nextHeadStep() {
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const start = snake[0];
+      const q = [[start.x, start.y, null]];
+      const vis = new Set([start.x + ',' + start.y]);
+
+      while (q.length > 0) {
+        const [x, y, firstDir] = q.shift();
+        if (x === apple.x && y === apple.y && firstDir) return firstDir;
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx, ny = y + dy;
+          const key = nx + ',' + ny;
+          if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID && !vis.has(key) && occupies(nx, ny, true) === -1) {
+            vis.add(key);
+            q.push([nx, ny, firstDir || [dx, dy]]);
+          }
+        }
+      }
+      // Fallback: qualsevol casella veïna lliure
+      for (const [dx, dy] of dirs) {
+        const nx = start.x + dx, ny = start.y + dy;
+        if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID && occupies(nx, ny, true) === -1) {
+          return [dx, dy];
+        }
+      }
+      return null;
+    }
+
+    function pickCandidate(forceCollision) {
+      if (forceCollision && snake.length > 2) {
+        const pick = snake[Math.floor(1 + Math.random() * (snake.length - 2))];
+        return { x: pick.x, y: pick.y };
+      }
+      const free = [];
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          if (occupies(x, y, false) === -1) free.push({ x, y });
+        }
+      }
+      return free.length ? free[Math.floor(Math.random() * free.length)] : { x: 0, y: 0 };
+    }
+
+    function setHUD(dotColor, phaseLabel, codeStr, tagStr, tagBg, tagFg) {
+      const dot = document.getElementById('phase-dot');
+      dot.style.background = dotColor;
+      dot.style.boxShadow = `0 0 10px ${dotColor}`;
+      document.getElementById('phase-text').textContent = phaseLabel;
+      document.getElementById('code-expr').textContent = codeStr;
+      const tag = document.getElementById('code-tag');
+      tag.textContent = tagStr;
+      tag.style.background = tagBg;
+      tag.style.color = tagFg;
+    }
+
+    function tick() {
+      justGrew = false;
+
+      if (mode === 'MOVE') {
+        if (snake.length >= 26) initSnake(5);
+        const dir = nextHeadStep();
+        if (!dir) { initSnake(5); return; }
+
+        for (let i = snake.length - 1; i > 0; i--) {
+          snake[i] = { x: snake[i - 1].x, y: snake[i - 1].y };
+        }
+        snake[0] = { x: snake[0].x + dir[0], y: snake[0].y + dir[1] };
+
+        if (snake[0].x === apple.x && snake[0].y === apple.y) {
+          mode = 'EAT_GROW';
+          setHUD('#4ade80', 'Cap == Poma! Creix el vector',
+            `if (snake[0] == poma)  →  snake[${snake.length}] = snake[${snake.length - 1}];  len++;`,
+            'CREIX +8 BYTES', 'rgba(34,197,94,0.2)', '#4ade80');
+        } else {
+          setHUD('#22c55e', 'Moviment pel tauler',
+            `snake[0] = (${snake[0].x * TILE}, ${snake[0].y * TILE})`,
+            `len = ${snake.length}`, '#1e293b', '#94a3b8');
+        }
+      }
+      else if (mode === 'EAT_GROW') {
+        // Dupliquem l'últim segment: snake[len] = snake[len - 1]
+        const tail = snake[snake.length - 1];
+        snake.push({ x: tail.x, y: tail.y });
+        justGrew = true;
+
+        // Forcem 1 col·lisió primer perquè sempre es vegi visualment com el while+for descarta xocs!
+        crashLeft = 1;
+        cand = pickCandidate(true);
+        scanIdx = 0;
+        mode = 'SCAN_STEP';
+        setHUD('#38bdf8', 'Nova poma: comprovant vector (while + for)',
+          `Prova (${cand.x * TILE}, ${cand.y * TILE})  →  for (i = 0; i < ${snake.length}; i++)`,
+          'CERCANT...', 'rgba(56,189,248,0.2)', '#38bdf8');
+      }
+      else if (mode === 'SCAN_STEP') {
+        if (snake[scanIdx].x === cand.x && snake[scanIdx].y === cand.y) {
+          mode = 'SCAN_CRASH';
+          setHUD('#ef4444', `XOC amb snake[${scanIdx}]! Es descarta i es repeteix el while`,
+            `snake[${scanIdx}] == (${cand.x * TILE}, ${cand.y * TILE})  →  pomaValida = 0;  break;`,
+            'COL·LISIÓ!', 'rgba(239,68,68,0.25)', '#fca5a5');
+        } else {
+          setHUD('#38bdf8', `Escanejant vector: comprovant snake[${scanIdx}]...`,
+            `for (i = ${scanIdx} / ${snake.length})  →  snake[${scanIdx}] != (${cand.x * TILE}, ${cand.y * TILE})`,
+            `i = ${scanIdx}`, 'rgba(56,189,248,0.18)', '#7dd3fc');
+          scanIdx++;
+          if (scanIdx >= snake.length) {
+            mode = 'SCAN_OK';
+            apple = { x: cand.x, y: cand.y };
+            setHUD('#4ade80', 'Cap segment xoca! Nova poma acceptada',
+              `pomaValida == 1  →  *pomaX = ${apple.x * TILE};  *pomaY = ${apple.y * TILE};`,
+              'VÀLIDA ✓', 'rgba(34,197,94,0.22)', '#4ade80');
+          }
+        }
+      }
+      else if (mode === 'SCAN_CRASH') {
+        crashLeft--;
+        cand = pickCandidate(crashLeft > 0);
+        scanIdx = 0;
+        mode = 'SCAN_STEP';
+        setHUD('#38bdf8', 'Nou intent del while: provant altra coordenada...',
+          `Nova prova (${cand.x * TILE}, ${cand.y * TILE})  →  reinicia for (i = 0)`,
+          'NOU INTENT', 'rgba(56,189,248,0.2)', '#38bdf8');
+      }
+      else if (mode === 'SCAN_OK') {
+        cand = null;
+        mode = 'MOVE';
+      }
+
+      render();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, GRID * CELL_PX, GRID * CELL_PX);
+
+      // Quadrícula subtil
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= GRID; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * CELL_PX, 0);
+        ctx.lineTo(i * CELL_PX, GRID * CELL_PX);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i * CELL_PX);
+        ctx.lineTo(GRID * CELL_PX, i * CELL_PX);
+        ctx.stroke();
+      }
+
+      // Poma actual (només si estem en MOVE)
+      if (mode === 'MOVE') {
+        const ax = apple.x * CELL_PX + CELL_PX / 2;
+        const ay = apple.y * CELL_PX + CELL_PX / 2;
+        ctx.fillStyle = '#ef4444';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(ax, ay, CELL_PX * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Segments de la serp
+      for (let i = snake.length - 1; i >= 0; i--) {
+        const s = snake[i];
+        const px = s.x * CELL_PX + 3;
+        const py = s.y * CELL_PX + 3;
+        const sz = CELL_PX - 6;
+
+        let fill = i === 0 ? '#22c55e' : '#15803d';
+        let stroke = null;
+
+        if (justGrew && i === snake.length - 1) {
+          fill = '#4ade80';
+          stroke = '#bbf7d0';
+        }
+        if ((mode === 'SCAN_STEP' || mode === 'SCAN_CRASH') && i === scanIdx) {
+          fill = mode === 'SCAN_CRASH' ? '#dc2626' : '#0284c7';
+          stroke = mode === 'SCAN_CRASH' ? '#fde047' : '#7dd3fc';
+        }
+
+        ctx.fillStyle = fill;
+        if (i === 0) {
+          ctx.shadowColor = '#22c55e';
+          ctx.shadowBlur = 10;
+        }
+        ctx.beginPath();
+        ctx.roundRect(px, py, sz, sz, 7);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // Índex dins del quadrat
+        ctx.fillStyle = i === 0 ? '#03150a' : '#dcfce7';
+        ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(i, s.x * CELL_PX + CELL_PX / 2, s.y * CELL_PX + CELL_PX / 2);
+      }
+
+      // Poma candidata durant la cerca (while + for)
+      if (cand && (mode === 'SCAN_STEP' || mode === 'SCAN_CRASH' || mode === 'SCAN_OK')) {
+        const cx = cand.x * CELL_PX + CELL_PX / 2;
+        const cy = cand.y * CELL_PX + CELL_PX / 2;
+        const col = mode === 'SCAN_CRASH' ? '#ef4444' : (mode === 'SCAN_OK' ? '#22c55e' : '#f59e0b');
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(cx, cy, CELL_PX * 0.38, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Actualitzem targetes del vector a la dreta
+      document.getElementById('len-readout').textContent = `len = ${snake.length}`;
+      document.getElementById('vec-grid').innerHTML = snake.map((s, i) => {
+        let cls = 'seg-card';
+        if (i === 0) cls += ' head';
+        if (justGrew && i === snake.length - 1) cls += ' new-seg';
+        if (mode === 'SCAN_STEP' && i === scanIdx) cls += ' scanning';
+        if (mode === 'SCAN_CRASH' && i === scanIdx) cls += ' crash';
+        return `<div class="${cls}">
+          <span class="seg-idx">[${i}]</span>
+          <span class="seg-xy">${s.x * TILE},${s.y * TILE}</span>
+        </div>`;
+      }).join('');
+    }
+
+    // Temporitzador adaptatiu segons la fase perquè s'entengui a simple vista
+    let timer = null;
+    function scheduleNext() {
+      clearTimeout(timer);
+      if (!playing) return;
+      let delay = 250;
+      if (mode === 'EAT_GROW') delay = 900;
+      else if (mode === 'SCAN_STEP') delay = 130;
+      else if (mode === 'SCAN_CRASH') delay = 950;
+      else if (mode === 'SCAN_OK') delay = 850;
+
+      timer = setTimeout(() => {
+        tick();
+        scheduleNext();
+      }, delay);
+    }
+
+    function togglePlay() {
+      playing = !playing;
+      const btn = document.getElementById('btn-play');
+      btn.textContent = playing ? '⏸ Pausa (Espai)' : '▶ Play (Espai)';
+      if (playing) scheduleNext();
+      else clearTimeout(timer);
+    }
+
+    function stepOnce() {
+      if (playing) togglePlay();
+      tick();
+    }
+
+    function forceAppleAhead() {
+      mode = 'MOVE';
+      cand = null;
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dx, dy] of dirs) {
+        const nx = snake[0].x + dx, ny = snake[0].y + dy;
+        if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID && occupies(nx, ny, true) === -1) {
+          apple = { x: nx, y: ny };
+          render();
+          return;
+        }
+      }
+    }
+
+    function growInstant() {
+      initSnake(14);
+      render();
+    }
+
+    function resetSim() {
+      initSnake(5);
+      render();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); stepOnce(); }
+    });
+
+    initSnake(5);
+    render();
+    scheduleNext();
+  </script>
+</body>
+</html>
