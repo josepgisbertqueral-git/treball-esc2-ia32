@@ -15,8 +15,7 @@ En aquest projecte analitzem com el compilador tradueix a assemblador **IA-32 (I
   - [`benchmark.c`](ia32_draw/benchmark.c): Banc de proves (1.002 tests funcionals) i comparativa de rendiment C vs. ASM IA-32.
   - [`Dockerfile`](ia32_draw/Dockerfile), [`entrar_docker.sh`](ia32_draw/entrar_docker.sh) i [`Makefile`](ia32_draw/Makefile): Entorn Linux IA-32 llest per a Mac (Apple Silicon / Intel), Linux o Windows (WSL).
 - **[`activitat-simple-engine/`](activitat-simple-engine/)** — Codi original en C++/SFML del joc de la serp ([`script.cpp`](activitat-simple-engine/script.cpp)).
-- **Material de referència de l'assignatura:** `ESC2Tema4_2026 - ESC2Tema4_2026.pdf`, `Rutines en C_idees.pdf` i `Recursos ASM IA32-20261221.zip`.
-
+  
 ---
 
 ## Com executar el projecte (Mac, Linux o Windows amb Docker)
