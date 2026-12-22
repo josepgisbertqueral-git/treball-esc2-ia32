@@ -14,8 +14,6 @@ En aquest projecte analitzem com el compilador tradueix a assemblador **IA-32 (I
   - [`draw_logic_asm.s`](ia32_draw/draw_logic_asm.s): Rutina optimitzada manualment en assemblador IA-32 (registres, punters `+8` bytes, `leal` per `* 25`, *shrink-wrapping* i eliminació de `pomaValida`).
   - [`benchmark.c`](ia32_draw/benchmark.c): Banc de proves (1.002 tests funcionals) i comparativa de rendiment C vs. ASM IA-32.
   - [`Dockerfile`](ia32_draw/Dockerfile), [`entrar_docker.sh`](ia32_draw/entrar_docker.sh) i [`Makefile`](ia32_draw/Makefile): Entorn Linux IA-32 llest per a Mac (Apple Silicon / Intel), Linux o Windows (WSL).
-- **[`docs/GUIA_PROJECTE_IA32.md`](docs/GUIA_PROJECTE_IA32.md)** — Explicació tècnica completa pas a pas (marc de pila `%ebp`, colls d'ampolla del compilador i les 5 optimitzacions manuals).
-- **[`Presentacio_ESC2_IA32.html`](Presentacio_ESC2_IA32.html)** — Presentació de 9 diapositives amb guió oral integrat (obrir al navegador; es pot exportar directament a PDF horitzontal amb `Cmd+P` / `Ctrl+P`).
 - **[`activitat-simple-engine/`](activitat-simple-engine/)** — Codi original en C++/SFML del joc de la serp ([`script.cpp`](activitat-simple-engine/script.cpp)).
 - **Material de referència de l'assignatura:** `ESC2Tema4_2026 - ESC2Tema4_2026.pdf`, `Rutines en C_idees.pdf` i `Recursos ASM IA32-20261221.zip`.
 
