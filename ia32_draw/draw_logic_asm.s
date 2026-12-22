@@ -1,3 +1,19 @@
+# ==============================================================================
+# Disposició de la pila (després de pushl %ebp; movl %esp, %ebp — 0 locals a RAM):
+#
+#   24(%ebp) -> rand_coords  (const int *, 5è paràmetre)
+#   20(%ebp) -> pomaY        (int *, 4t paràmetre)
+#   16(%ebp) -> pomaX        (int *, 3r paràmetre)
+#   12(%ebp) -> len          (int, 2n paràmetre)
+#    8(%ebp) -> snake        (struct snakeSegment *, 1r paràmetre, 8 B/elem)
+#    4(%ebp) -> %eip retorn  (desat pel call)
+#    0(%ebp) -> %ebp antic   (desat per pushl %ebp)   <-- %ebp apunta aquí
+#
+# Registres de la CPU (substitueixen totes les variables locals de la pila):
+#   %ebx -> &snake[0]        | %edx -> &snake[nova_len] | %ecx -> punter mòbil &snake[i]
+#   %eax -> punter aleatoris | %esi -> candX (poma X)   | %edi -> candY (poma Y)
+# ==============================================================================
+
 	.text
 	.globl	actualitzar_poma_asm
 	.type	actualitzar_poma_asm, @function

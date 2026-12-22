@@ -1,3 +1,19 @@
+# ==============================================================================
+# Disposició de la pila (després de pushl %ebp; movl %esp, %ebp; subl $16, %esp):
+#
+#   24(%ebp) -> rand_coords          (const int *, 5è paràmetre)
+#   20(%ebp) -> pomaY                (int *, 4t paràmetre)
+#   16(%ebp) -> pomaX                (int *, 3r paràmetre)
+#   12(%ebp) -> len                  (int, 2n paràmetre)
+#    8(%ebp) -> snake                (struct snakeSegment *, 1r paràmetre, 8 B/elem)
+#    4(%ebp) -> %eip de retorn       (desat pel call)
+#    0(%ebp) -> %ebp antic           (desat per pushl %ebp)   <-- %ebp apunta aquí
+#   -4(%ebp) -> pomaValida           (int local a memòria RAM)
+#   -8(%ebp) -> idx_rand             (int local a memòria RAM)
+#  -12(%ebp) -> i                    (int local a memòria RAM, comptador del for)
+#  -16(%ebp) -> [4 bytes alineament] (espai buit de padding)  <-- %esp apunta aquí
+# ==============================================================================
+
 	.file	"draw_logic.c"
 	.text
 	.globl	actualitzar_poma_c
