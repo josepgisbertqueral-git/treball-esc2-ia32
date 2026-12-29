@@ -1,42 +1,37 @@
-# Projecte ESC2 — Traducció i Optimització en IA-32 (`draw()` · Joc de la Serp)
+# IA-32 Assembly Optimization (`draw()` — Snake Game Loop)
 
-Repositori de treball en equip d'**Estructura de Computadors 2 (UPC EPSEVG — Tema 4: Repte ASM IA-32)**.
+Low-level translation and manual optimization of the Snake game `draw()` vector logic from C++/SFML into **IA-32 x86 assembly (32-bit, AT&T syntax, `cdecl`)**, developed for Computer Structure 2 (ESC2) at UPC (EPSEVG).
 
-En aquest projecte analitzem com el compilador tradueix a assemblador **IA-32 (Intel 32 bits, sintaxi AT&T)** la lògica algorísmica sobre vectors de la funció `draw()` del joc de la serp (`activitat-simple-engine`), identifiquem els seus colls d'ampolla i implementem una versió optimitzada manualment en assemblador IA-32 que redueix el temps d'execució fins a un **65,2% (2,88x més ràpid)**.
+By eliminating stack locals, keeping working pointers and coordinates in CPU registers, applying pointer arithmetic (`+8` bytes per segment), using `leal` for `* 25` scaling, and shrink-wrapping callee-saved registers, the hand-written assembly routine reduces execution time by up to **65.2% (2.88x speedup)** compared to GCC `-O0` output.
 
----
+## Repository Structure
 
-## Estructura del Repositori
+- [`ia32_draw/`](ia32_draw/) — Isolated C/IA-32 core, benchmark suite, and reproducible `linux/386` Docker environment:
+  - `draw_logic.h` / `draw_logic.c`: Pure C extraction of the snake collision and apple-spawning logic from `activitat-simple-engine/script.cpp`.
+  - `draw_logic_c_gen.s` / `draw_logic_c_gen_comentat.s`: Compiler-generated IA-32 assembly (`gcc -m32 -O0 -S`) and annotated analysis.
+  - `draw_logic_asm.s`: Hand-optimized IA-32 assembly implementation (`actualitzar_poma_asm`).
+  - `benchmark.c`: 1,002 functional verification tests and C vs. IA-32 assembly performance benchmark.
+  - `Dockerfile`, `entrar_docker.sh`, `Makefile`: Self-contained 32-bit Linux build and debugging environment (`gcc`, `gdb`, `objdump`, `make`).
+- [`activitat-simple-engine/`](activitat-simple-engine/) — Original C++/SFML Snake application (`script.cpp`).
 
-- **[`ia32_draw/`](ia32_draw/)** — **Nucli del projecte IA-32 i entorn Docker (`linux/386`):**
-  - [`draw_logic.h`](ia32_draw/draw_logic.h) / [`draw_logic.c`](ia32_draw/draw_logic.c): Lògica algorísmica de la serp aïllada en C pur a partir de `draw()` (amb el *bug* de les línies 116–117 corregit).
-  - [`draw_logic_c_gen.s`](ia32_draw/draw_logic_c_gen.s): Codi assemblador IA-32 generat automàticament pel compilador (`gcc -m32 -O0 -S`).
-  - [`draw_logic_asm.s`](ia32_draw/draw_logic_asm.s): Rutina optimitzada manualment en assemblador IA-32 (registres, punters `+8` bytes, `leal` per `* 25`, *shrink-wrapping* i eliminació de `pomaValida`).
-  - [`benchmark.c`](ia32_draw/benchmark.c): Banc de proves (1.002 tests funcionals) i comparativa de rendiment C vs. ASM IA-32.
-  - [`Dockerfile`](ia32_draw/Dockerfile), [`entrar_docker.sh`](ia32_draw/entrar_docker.sh) i [`Makefile`](ia32_draw/Makefile): Entorn Linux IA-32 llest per a Mac (Apple Silicon / Intel), Linux o Windows (WSL).
-- **[`activitat-simple-engine/`](activitat-simple-engine/)** — Codi original en C++/SFML del joc de la serp ([`script.cpp`](activitat-simple-engine/script.cpp)).
-  
----
+## Running with Docker
 
-## Com executar el projecte (Mac, Linux o Windows amb Docker)
-
-1. Assegura't de tenir **Docker Desktop** obert.
-2. Obre una terminal a la carpeta del projecte i executa:
+Requires Docker Desktop (works on macOS Apple Silicon/Intel, Linux, and Windows WSL):
 
 ```bash
 cd ia32_draw
 ./entrar_docker.sh
 ```
 
-3. Un cop dins de la consola Linux de 32 bits (`/workspace/ia32_draw`):
+Inside the 32-bit Linux container (`/workspace/ia32_draw`):
 
 ```bash
-make clean all   # Genera draw_logic_c_gen.s i compila l'executable elf32-i386
-make run         # Executa els 1.002 tests funcionals i el benchmark C vs ASM
-make disasm      # Compara el codi màquina amb objdump -d -M suffix
+make clean all   # Generates draw_logic_c_gen.s and builds the elf32-i386 binary
+make run         # Runs 1,002 functional tests and the C vs. ASM benchmark
+make disasm      # Compares generated object code via objdump -d -M suffix
 ```
 
-També pots inspeccionar qualsevol de les dues funcions amb `gdb`:
+Inspect functions interactively with `gdb`:
 
 ```bash
 gdb ./benchmark
@@ -45,12 +40,10 @@ gdb ./benchmark
 (gdb) quit
 ```
 
----
+## Benchmark Results
 
-## Resum de Resultats
-
-| Longitud vector serp | Iteracions | Temps IA-32 Compilador C | Temps Nostre ASM IA-32 | *Speedup* | Temps estalviat |
+| Snake Length | Iterations | GCC `-O0` IA-32 (C) | Hand-Optimized IA-32 (ASM) | Speedup | Time Saved |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **25 segments** | 500.000 | 85,12 ms | **43,80 ms** | **1,94x** | **-48,5%** |
-| **200 segments** | 250.000 | 285,58 ms | **109,83 ms** | **2,60x** | **-61,5%** |
-| **450 segments** | 150.000 | 643,36 ms | **223,75 ms** | **2,88x** | **-65,2%** |
+| 25 segments | 500,000 | 85.12 ms | 43.80 ms | 1.94x | -48.5% |
+| 200 segments | 250,000 | 285.58 ms | 109.83 ms | 2.60x | -61.5% |
+| 450 segments | 150,000 | 643.36 ms | 223.75 ms | 2.88x | -65.2% |
